@@ -1,0 +1,54 @@
+services:
+  # Backend API Service
+  - type: web
+    name: secure-tn-api
+    env: python
+    buildCommand: "pip install -r backend/requirements.txt"
+    startCommand: "gunicorn -w 4 -k uvicorn.workers.UvicornWorker backend.app.main:app"
+    rootDir: backend
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: # Replace with your Render PostgreSQL database name
+          name: secure-tn-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true # Generate a strong secret key
+      - key: STRIPE_API_KEY
+        sync: false # Set this manually in Render dashboard
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false # Set this manually in Render dashboard
+      - key: OPENAI_API_KEY
+        sync: false # Set this manually in Render dashboard
+      - key: WEB_CONCURRENCY
+        value: 4 # Number of Gunicorn workers
+    healthCheck:
+      path: /health
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      restartLimit: 3
+
+  # Optional: Worker Service (if you have background tasks)
+  # - type: worker
+  #   name: secure-tn-worker
+  #   env: python
+  #   buildCommand: "pip install -r backend/requirements.txt"
+  #   startCommand: "python backend/app/worker.py" # Replace with your actual worker command
+  #   rootDir: backend
+  #   envVars:
+  #     - key: DATABASE_URL
+  #       fromDatabase: secure-tn-db
+  #       property: connectionString
+  #     - key: JWT_SECRET_KEY
+  #       fromService: secure-tn-api
+  #       property: JWT_SECRET_KEY
+  #     - key: OPENAI_API_KEY
+  #       sync: false
+
+# Database Service
+databases:
+  - name: secure-tn-db
+    engine: postgres
+    version: "14"
+
+
